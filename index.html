@@ -3,7 +3,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#1d4ed8">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <title>MITA PENG KASIR</title>
+    
+    <!-- PWA Manifest Virtual -->
+    <link rel="manifest" id="pwa-manifest">
+    
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         tailwind.config = {
@@ -29,6 +36,13 @@
             font-family: 'Courier New', Courier, monospace;
         }
         body { transition: background-color 0.3s, color 0.3s; }
+        
+        /* Pencegahan zoom saat fokus input di iOS */
+        @media screen and (max-width: 768px) {
+            input[type="text"], input[type="number"] {
+                font-size: 16px !important;
+            }
+        }
     </style>
 </head>
 <body class="bg-gray-100 dark:bg-gray-900 text-gray-900 dark:text-gray-100 min-h-screen font-sans">
@@ -222,6 +236,44 @@
     </div>
 
     <script>
+        // --- PWA SETUP ---
+        const manifest = {
+            "name": "Mita Peng Kasir",
+            "short_name": "MitaKasir",
+            "start_url": ".",
+            "display": "standalone",
+            "background_color": "#1d4ed8",
+            "theme_color": "#1d4ed8",
+            "description": "Aplikasi Kasir Digital Sederhana",
+            "icons": [
+                {
+                    "src": "https://cdn-icons-png.flaticon.com/512/2652/2652218.png",
+                    "sizes": "512x512",
+                    "type": "image/png",
+                    "purpose": "any maskable"
+                }
+            ]
+        };
+        const stringManifest = JSON.stringify(manifest);
+        const blob = new Blob([stringManifest], {type: 'application/json'});
+        const manifestURL = URL.createObjectURL(blob);
+        document.querySelector('#pwa-manifest').setAttribute('href', manifestURL);
+
+        // Register Service Worker (Fake/Minimal for PWA detection)
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                const swCode = `
+                    self.addEventListener('fetch', function(event) {
+                        event.respondWith(fetch(event.request));
+                    });
+                `;
+                const swBlob = new Blob([swCode], {type: 'text/javascript'});
+                const swURL = URL.createObjectURL(swBlob);
+                navigator.serviceWorker.register(swURL).catch(err => console.log('SW reg error:', err));
+            });
+        }
+
+        // --- APP LOGIC ---
         let cart = [];
         let totalAmount = 0;
         let salesHistory = JSON.parse(localStorage.getItem('mita_sales_history')) || [];
